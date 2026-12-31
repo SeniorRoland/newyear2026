@@ -2,6 +2,17 @@
 
 Személyes linkkel küldhető, kb. 5 perces 3D tűzijáték Budapest fölött.
 
+## Képeslap készítése
+
+A szerkesztő csak a saját gépen fut, a nyilvános oldalon nincs rajta:
+
+```sh
+npm run szerkeszto
+```
+
+A „Link másolása” gomb a nyilvános oldalra mutató linket ad, ezt lehet elküldeni.
+Ez elrejtés, nem védelem: a forráskód alapján más is összerakhat egy működő linket.
+
 ## Fejlesztés
 
 ```sh

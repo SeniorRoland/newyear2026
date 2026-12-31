@@ -30,7 +30,9 @@ Realisztikus hangulatú 3D szilveszteri játék, amely élő képeslapként kül
 
 ## A feladó: szerkesztő
 
-Ha a linkben nincs üzenet, a szerkesztő nyílik meg.
+**Módosítás (v1.0.0 után) [döntés]:** a szerkesztő csak a feladó gépén fut (`npm run szerkeszto`), a nyilvános oldalból kimarad. Ott üzenet nélküli vagy hibás linknél rövid tájékoztatás jelenik meg, és nincs „Saját képeslap készítése” gomb.
+
+Ha a linkben nincs üzenet, a gépen futó változatban a szerkesztő nyílik meg.
 
 - Mezők: címzett (max. 40 karakter), üzenet (max. 200), aláírás (max. 40). Mindhárom kötelező.
 - Gombok: „Előnézet” és „Link másolása”.

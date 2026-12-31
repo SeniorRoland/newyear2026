@@ -4,7 +4,9 @@ import type { Kind } from './fireworks';
 import { button, el } from './dom';
 
 export interface UiActions {
-  open(): void; skip(): void; replay(): void; free(): void; create(): void;
+  open(): void; skip(): void; replay(): void; free(): void;
+  /** Back to the editor; only available where the editor runs. */
+  edit?(): void;
   mute(muted: boolean): void; kind(k: Kind): void;
 }
 
@@ -18,10 +20,21 @@ function messageCard(card: Card) {
 }
 
 /** Plain card for devices that cannot show the 3D scene. */
-export function showFallback(root: HTMLElement, card: Card, create: () => void) {
+export function showFallback(root: HTMLElement, card: Card, edit?: () => void) {
   root.replaceChildren(el('main', { class: 'fallback' },
     el('p', { class: 'fallback-year', text: '2027' }), messageCard(card),
-    button('Saját képeslap készítése', create)));
+    ...editButton(edit)));
+}
+
+const editButton = (edit?: () => void) => (edit ? [button('Vissza a szerkesztőhöz', edit)] : []);
+
+/** Shown on the public site when the address holds no readable card. */
+export function showNoCard(root: HTMLElement, damaged: boolean) {
+  document.title = 'Újévi képeslap';
+  root.replaceChildren(el('main', { class: 'fallback' },
+    el('p', { class: 'fallback-year', text: '2027' }),
+    el('h1', { text: damaged ? 'Ez a képeslaplink hiányos vagy sérült' : 'Itt most nincs képeslap' }),
+    el('p', { class: 'lead', text: damaged ? 'Kérd el újra a teljes linket a feladótól.' : 'Ha képeslapot kaptál, a teljes linket nyisd meg, amit a feladó küldött.' })));
 }
 
 export class CardUi {
@@ -59,7 +72,7 @@ export class CardUi {
     this.message.setAttribute('aria-live', 'polite');
     this.freeButton = button('Szabad tűzijáték', act.free);
     this.after = el('div', { class: 'after' },
-      button('Finálé újra', act.replay), this.freeButton, button('Saját képeslap készítése', act.create));
+      button('Finálé újra', act.replay), this.freeButton, ...editButton(act.edit));
 
     let muted = false;
     const mute = button('Hang ki', () => {

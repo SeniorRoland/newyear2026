@@ -50,6 +50,7 @@ input::placeholder, textarea::placeholder { color: #8993b3; }
 }
 .credits { margin: 0; text-align: center; font-size: .8rem; color: var(--dim); text-shadow: 0 0 4px #000; pointer-events: auto; position: relative; z-index: 1; }
 .credits a { color: inherit; }
+.developer { display: block; margin-bottom: .2rem; color: var(--ink); }
 .kinds, .after { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .play-hint {
   position: absolute; top: 34%; left: 0; right: 0; margin: 0; text-align: center; font-size: 1.5rem;

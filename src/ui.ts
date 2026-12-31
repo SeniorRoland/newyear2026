@@ -12,6 +12,16 @@ export interface UiActions {
 
 const KINDS: [Kind, string][] = [['sphere', 'Gömb'], ['willow', 'Aranyeső'], ['crackle', 'Csillagszóró']];
 
+const DEVELOPER = { name: 'Csuhai Roland', email: 'csuhai.roland@gmail.com' };
+
+function developer() {
+  const mail = el('a', { text: DEVELOPER.email });
+  mail.href = `mailto:${DEVELOPER.email}`;
+  const line = el('span', { class: 'developer' });
+  line.append(`Fejlesztette: ${DEVELOPER.name} · `, mail);
+  return line;
+}
+
 function messageCard(card: Card) {
   return el('div', { class: 'message' },
     el('p', { class: 'message-to', text: `Kedves ${card.to}!` }),
@@ -23,7 +33,7 @@ function messageCard(card: Card) {
 export function showFallback(root: HTMLElement, card: Card, edit?: () => void) {
   root.replaceChildren(el('main', { class: 'fallback' },
     el('p', { class: 'fallback-year', text: '2027' }), messageCard(card),
-    ...editButton(edit)));
+    ...editButton(edit), el('p', { class: 'credits' }, developer())));
 }
 
 const editButton = (edit?: () => void) => (edit ? [button('Vissza a szerkesztőhöz', edit)] : []);
@@ -34,7 +44,8 @@ export function showNoCard(root: HTMLElement, damaged: boolean) {
   root.replaceChildren(el('main', { class: 'fallback' },
     el('p', { class: 'fallback-year', text: '2027' }),
     el('h1', { text: damaged ? 'Ez a képeslaplink hiányos vagy sérült' : 'Itt most nincs képeslap' }),
-    el('p', { class: 'lead', text: damaged ? 'Kérd el újra a teljes linket a feladótól.' : 'Ha képeslapot kaptál, a teljes linket nyisd meg, amit a feladó küldött.' })));
+    el('p', { class: 'lead', text: damaged ? 'Kérd el újra a teljes linket a feladótól.' : 'Ha képeslapot kaptál, a teljes linket nyisd meg, amit a feladó küldött.' }),
+    el('p', { class: 'credits' }, developer())));
 }
 
 export class CardUi {
@@ -85,6 +96,7 @@ export class CardUi {
     };
     // Both licences require these credits to stay visible.
     this.credits.append(
+      developer(),
       'Országház: ', link('Ákos modellje', 'https://sketchfab.com/3d-models/hungarian-parliament-building-wip-ec4f9f1cc8b1433498009fc7df151ecc'),
       ' átalakítva, ', link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/deed.hu'),
       ' · Térkép: ', link('© OpenStreetMap közreműködői', 'https://www.openstreetmap.org/copyright'),

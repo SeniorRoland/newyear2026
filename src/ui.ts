@@ -3,6 +3,7 @@ import type { Phase } from './director';
 import type { Kind } from './fireworks';
 import { button, el } from './dom';
 import { createEnvelope } from './envelope';
+import { iconButton, setIcon } from './icons';
 
 export interface UiActions {
   open(): void; replay(): void; free(): void;
@@ -67,10 +68,10 @@ export class CardUi {
     this.kinds.setAttribute('role', 'group');
     this.kinds.setAttribute('aria-label', 'Rakéta típusa');
     const kindButtons = KINDS.map(([k, name], i) => {
-      const b = button(name, () => {
+      const b = iconButton(k, name, () => {
         kindButtons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
         act.kind(k);
-      }, 'btn kind');
+      }, 'kind');
       b.setAttribute('aria-pressed', String(i === 0));
       return b;
     });
@@ -80,9 +81,9 @@ export class CardUi {
     this.message = messageCard(card);
     this.message.classList.add('unseen');
     this.message.setAttribute('aria-live', 'polite');
-    this.freeButton = button('Szabad tűzijáték', act.free);
+    this.freeButton = iconButton('fireworks', 'Szabad tűzijáték', act.free);
     this.after = el('div', { class: 'after' },
-      this.freeButton, button('Újra lejátszás', act.replay), ...editButton(act.edit));
+      this.freeButton, iconButton('replay', 'Újra lejátszás', act.replay), ...editButton(act.edit));
 
     const link = (text: string, href: string) => {
       const a = el('a', { text });
@@ -100,11 +101,11 @@ export class CardUi {
     );
 
     let muted = false;
-    const mute = button('Hang ki', () => {
+    const mute = iconButton('soundOn', 'Hang ki', () => {
       muted = !muted;
-      mute.textContent = muted ? 'Hang be' : 'Hang ki';
+      setIcon(mute, muted ? 'soundOff' : 'soundOn', muted ? 'Hang be' : 'Hang ki');
       act.mute(muted);
-    }, 'btn mute');
+    }, 'mute');
 
     this.root.append(this.envelope, this.hint, this.count, this.message,
       el('div', { class: 'bottom' }, this.lookHint, this.kinds, this.after, this.credits), mute);

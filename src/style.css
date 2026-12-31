@@ -16,6 +16,9 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; t
 }
 .btn:hover { border-color: var(--gold); }
 .btn.primary, .btn[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1d1405; }
+.btn.icon { width: 52px; height: 52px; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; }
+.icon svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.icon .solid { fill: currentColor; stroke-width: 1; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 .editor {
@@ -51,7 +54,7 @@ input::placeholder, textarea::placeholder { color: #8993b3; }
 .credits { margin: 0; text-align: center; font-size: .8rem; color: var(--dim); text-shadow: 0 0 4px #000; pointer-events: auto; position: relative; z-index: 1; }
 .credits a { color: inherit; }
 .developer { display: block; margin-bottom: .2rem; color: var(--ink); }
-.kinds, .after { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.kinds, .after { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; }
 .play-hint {
   position: absolute; top: 34%; left: 0; right: 0; margin: 0; text-align: center; font-size: 1.5rem;
   text-shadow: 0 2px 14px #000, 0 0 4px #000;

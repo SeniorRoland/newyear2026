@@ -55,6 +55,9 @@ input::placeholder, textarea::placeholder { color: #8993b3; }
   position: absolute; top: 34%; left: 0; right: 0; margin: 0; text-align: center; font-size: 1.5rem;
   text-shadow: 0 2px 14px #000, 0 0 4px #000;
 }
+.look-hint { margin: 0; text-shadow: 0 0 5px #000, 0 1px 10px #000; animation: appear 1.5s 5s ease-out both; }
+canvas.draggable { cursor: grab; }
+canvas.draggable:active { cursor: grabbing; }
 .countdown { position: absolute; inset: 0 0 30%; display: grid; place-items: center; }
 .countdown span {
   font-size: min(46vw, 40vh); line-height: 1; color: #fff3d6;
@@ -120,6 +123,6 @@ input::placeholder, textarea::placeholder { color: #8993b3; }
   .envelope { width: min(60vw, 330px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .countdown span, .message { animation: none; }
+  .countdown span, .message, .look-hint { animation: none; }
   .env-flap, .envelope, .envelope-wrap { transition: none; }
 }

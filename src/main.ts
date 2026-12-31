@@ -32,6 +32,7 @@ function showCard(card: Card) {
   const onEvent = (e: DirectorEvent) => {
     if (e.type === 'count') { ui.setCount(e.n); sound.tick(e.n); return; }
     ui.setPhase(e.phase);
+    canvas.classList.toggle('draggable', e.phase === 'message');
     world?.setPhase(e.phase);
     if (e.phase === 'arrival') sound.setMusic('calm');
     if (e.phase === 'countdown') sound.setMusic('off');
@@ -49,11 +50,27 @@ function showCard(card: Card) {
     mute: (m) => sound.setMuted(m), kind: (k) => { kind = k; },
   });
 
+  // Dragging during the message looks around the floating text.
+  let finger: { id: number; x: number; y: number } | undefined;
   canvas.addEventListener('pointerdown', (e) => {
+    if (director.phase === 'message' && !finger) {
+      finger = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
     if (!world || !director.canLaunch) return;
     world.launchAt((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2, director.phase === 'free' ? kind : undefined);
     ui.launched();
   });
+  canvas.addEventListener('pointermove', (e) => {
+    if (finger?.id !== e.pointerId || director.phase !== 'message') return;
+    world?.lookAround((e.clientX - finger.x) / innerWidth, (e.clientY - finger.y) / innerHeight);
+    finger.x = e.clientX;
+    finger.y = e.clientY;
+    ui.lookedAround();
+  });
+  for (const type of ['pointerup', 'pointercancel'] as const)
+    canvas.addEventListener(type, (e) => { if (finger?.id === e.pointerId) { finger = undefined; world?.stopLooking(); } });
   app.replaceChildren(canvas, ui.root);
 
   canvas.addEventListener('webglcontextlost', () => plainCard('context lost'));

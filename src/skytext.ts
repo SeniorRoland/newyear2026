@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, Mesh, type PerspectiveCamera, PlaneGeometry, Points, ShaderMaterial } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, Mesh, type PerspectiveCamera, PlaneGeometry, Points, Euler, Quaternion, ShaderMaterial, Vector3 } from 'three';
 import type { Card } from './card';
 import { LINE_HEIGHT, fitText } from './layout';
 
@@ -6,28 +6,39 @@ import { LINE_HEIGHT, fitText } from './layout';
 const MESSAGE = new Color('#35b8ff');
 const SENDER = new Color('#ff62ae');
 const WHITE = new Color('#ffffff');
-const DISTANCE = 420;
+/** Close, so that circling the text keeps the viewer clear of the houses behind. */
+const DISTANCE = 28;
+/** Extra layers of sparks behind the front face give the letters depth. */
+const BACK_LAYERS = 3;
+const TURN = new Quaternion(), ANGLES = new Euler();
 const font = (size: number, italic = false) => `${italic ? 'italic ' : ''}bold ${size}px Georgia, "Times New Roman", serif`;
 
-/** The message and its sender, written on the sky with sparks that stay until dismissed. */
+/** The message and its sender, written with sparks that hover over the quay until dismissed. */
 export class SkyText {
-  /** Lives in camera space, so the text stays put and level on every screen. */
+  /** Centred on the text; its position is the pivot the viewpoint circles. */
   readonly group = new Group();
-  private readonly uniforms = { uAge: { value: 0 }, uFade: { value: 0 }, uScale: { value: 1 } };
+  private readonly uniforms = { uAge: { value: 0 }, uFade: { value: 0 }, uScale: { value: 1 }, uUnit: { value: 0 } };
+  private readonly home = new Vector3();
+  private readonly facing = new Quaternion();
   private readonly points: Points<BufferGeometry, ShaderMaterial>;
   private readonly shade: Mesh<PlaneGeometry, ShaderMaterial>;
   private shown = false;
 
-  constructor(private readonly card: Card, pointScale: { value: number }) {
+  constructor(private readonly card: Card, private readonly still: boolean, pointScale: { value: number }) {
     this.uniforms.uScale = pointScale;
     this.points = new Points(new BufferGeometry(), new ShaderMaterial({
       uniforms: this.uniforms, transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending,
       vertexShader: /* glsl */ `
-        attribute vec3 aFrom, aColor; attribute vec3 aStyle; uniform float uAge, uFade, uScale; varying vec3 vColor;
+        attribute vec3 aFrom, aColor; attribute vec3 aStyle; uniform float uAge, uFade, uScale, uUnit; varying vec3 vColor;
         void main() {
           float t = uAge - aStyle.x;
           if (t < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vColor = vec3(0.0); return; }
           vec3 p = mix(aFrom, position, 1.0 - exp(-2.6 * t));
+          // Each line rides its own slow wave; uUnit is one screen pixel, or 0 when motion is reduced.
+          float row = aFrom.y * 0.35, wave = uAge * 0.8 + position.x * 0.07;
+          p.y += uUnit * (4.0 * sin(uAge * 0.9 + row) + 2.0 * sin(wave * 1.3));
+          p.x += uUnit * 3.0 * sin(uAge * 0.55 + row * 1.7);
+          p.z += uUnit * (9.0 * sin(wave + row) + 1.5 * sin(uAge * 1.7 + aStyle.z * 40.0));
           float shimmer = 0.86 + 0.14 * sin(uAge * (2.0 + 3.0 * aStyle.z) + aStyle.z * 60.0);
           vColor = mix(vec3(1.0, 0.95, 0.85) * 2.0, aColor * 0.95, smoothstep(0.0, 1.4, t)) * shimmer * uFade;
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -64,13 +75,20 @@ export class SkyText {
   }
   hide() { this.shown = false; }
 
-  update(dt: number) {
+  /** Tilting by hand replaces the part of the downward view the ground does not allow. */
+  update(dt: number, tilt = 0) {
     this.uniforms.uAge.value += dt;
+    const t = this.uniforms.uAge.value, sway = this.still ? 0 : 1 - Math.exp(-t * 0.4);
+    this.group.position.copy(this.home);
+    this.group.position.y += sway * 0.01 * DISTANCE * Math.sin(t * 0.62);
+    this.group.quaternion.copy(this.facing).multiply(TURN.setFromEuler(ANGLES.set(tilt + sway * 0.035 * Math.sin(t * 0.47), sway * 0.05 * Math.sin(t * 0.38), sway * 0.012 * Math.sin(t * 0.53))));
     if (!this.shown) this.uniforms.uFade.value = Math.max(0, this.uniforms.uFade.value - dt / 0.9);
     this.group.visible = this.uniforms.uFade.value > 0;
   }
 
-  /** Places one spark per few pixels of the drawn text; run again when the screen changes. */
+  get pivot() { return this.home; }
+
+  /** Draws the text in front of the camera, one spark per few pixels; run again when the screen changes. */
   layout(camera: PerspectiveCamera) {
     if (!this.shown) return;
     const w = innerWidth, h = innerHeight, portrait = w < h;
@@ -93,6 +111,10 @@ export class SkyText {
     const start = top + Math.max(0, height - y) * (portrait ? 0.35 : 0.3);
 
     const unit = (2 * DISTANCE * Math.tan((camera.fov * Math.PI) / 360)) / h; // world units per CSS pixel
+    const middle = start + y / 2;
+    this.uniforms.uUnit.value = this.still ? 0 : unit;
+    this.home.set(0, (h / 2 - middle) * unit, -DISTANCE).applyQuaternion(camera.quaternion).add(camera.position);
+    this.facing.copy(camera.quaternion);
     const S = 2, position: number[] = [], origin: number[] = [], color: number[] = [], style: number[] = [], c = new Color();
     rows.forEach((row, n) => {
       canvas.width = Math.ceil(width + 20) * S;
@@ -108,14 +130,18 @@ export class SkyText {
         const i = (Math.floor(v * S) * canvas.width + Math.floor(u * S)) * 4;
         if (px[i + 3] < 130) continue;
         const jitter = () => (Math.random() - 0.5) * gap * 0.35;
-        position.push((u - canvas.width / S / 2 + jitter()) * unit, (h / 2 - (start + row.y + v - canvas.height / S / 2) + jitter()) * unit, -DISTANCE);
-        origin.push(0, (h / 2 - start - row.y) * unit, -DISTANCE);
         // Emoji keep their own colours.
         const tinted = Math.min(px[i], px[i + 1], px[i + 2]) < 235;
         c.copy(row.sender ? SENDER : MESSAGE).lerp(WHITE, Math.random() ** 3 * 0.6);
         if (tinted) c.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255, 'srgb');
-        color.push(c.r, c.g, c.b);
-        style.push(delay + Math.random() * 0.15, gap * 1.7 * unit, Math.random());
+        for (let layer = 0; layer <= BACK_LAYERS; layer++) {
+          if (layer && Math.random() < 0.35) continue;
+          const dim = layer ? 0.3 - 0.05 * layer : 1;
+          position.push((u - canvas.width / S / 2 + jitter()) * unit, (middle - (start + row.y + v - canvas.height / S / 2) + jitter()) * unit, -layer * row.size * 0.075 * unit);
+          origin.push(0, (middle - start - row.y) * unit, 0);
+          color.push(c.r * dim, c.g * dim, c.b * dim);
+          style.push(delay + Math.random() * 0.15, gap * 1.7 * unit, Math.random());
+        }
       }
     });
     const g = new BufferGeometry();
@@ -123,6 +149,6 @@ export class SkyText {
     this.points.geometry.dispose();
     this.points.geometry = g;
     this.shade.scale.set((width + 120) * unit, (y + 130) * unit, 1);
-    this.shade.position.set(0, (h / 2 - start - y / 2) * unit, -DISTANCE - 1);
+    this.shade.position.set(0, 0, -text.size * 0.6 * unit);
   }
 }

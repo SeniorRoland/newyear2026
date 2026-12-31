@@ -47,7 +47,7 @@ Ha a linkben nincs üzenet, a gépen futó változatban a szerkesztő nyílik me
 3. **Visszaszámlálás (10 mp).**
 4. **Tűzijáték (40 mp):** magától megy, a végére felerősödik. A címzett koppintással saját rakétát is indíthat.
 5. **2027 (9 mp):** aranyszínű szikrákból.
-6. **Üzenet:** kék szikrákból, alatta a feladó rózsaszínnel. Addig marad kint, amíg a címzett nem választ.
+6. **Üzenet:** kék szikrákból, alatta a feladó rózsaszínnel. Addig marad kint, amíg a címzett nem választ. A felirat a rakpart fölött lebeg, a nézőpont lassan körbeleng körülötte (kb. ±15°), húzással pedig oldalra ±30°-ig, felfelé 25°-ig, lefelé 15°-ig forgatható **[döntés]**. Csökkentett mozgásnál magától nem mozog, de húzni lehet.
 7. **Utána:** „Szabad tűzijáték” (három rakétatípussal) vagy „Újra lejátszás” a bevezetőtől.
 
 ## Látvány és hang

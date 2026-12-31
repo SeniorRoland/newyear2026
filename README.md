@@ -33,6 +33,18 @@ ha más területet vagy frissebb adatot szeretnél: a `tools/budapest.overpassql
 node tools/build-map.mjs raw.json
 ```
 
+## Országház-modell
+
+[Hungarian Parliament Building WIP](https://sketchfab.com/3d-models/hungarian-parliament-building-wip-ec4f9f1cc8b1433498009fc7df151ecc),
+készítette Ákos ([Yzahkin](https://sketchfab.com/Yzahkin)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Átalakítva: valós méretre igazítva, új színekkel és éjszakai díszvilágítással.
+
+Az eredeti a `tools/models/` mappában van; a játék a belőle készült `public/parliament.bin` fájlt tölti be:
+
+```sh
+node tools/build-parliament.mjs
+```
+
 ## Kiadás
 
 A fejlesztés a `develop` ágon folyik, onnan semmi nem kerül ki automatikusan.

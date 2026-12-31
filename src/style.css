@@ -48,7 +48,7 @@ input::placeholder, textarea::placeholder { color: #8993b3; }
   position: absolute; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); padding: 0 12px;
   display: flex; flex-direction: column; align-items: center; gap: 10px;
 }
-.credits { margin: 0; font-size: .8rem; color: var(--dim); text-shadow: 0 0 4px #000; pointer-events: auto; position: relative; z-index: 1; }
+.credits { margin: 0; text-align: center; font-size: .8rem; color: var(--dim); text-shadow: 0 0 4px #000; pointer-events: auto; position: relative; z-index: 1; }
 .credits a { color: inherit; }
 .kinds, .after { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .play-hint {

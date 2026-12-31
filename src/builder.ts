@@ -6,7 +6,7 @@ import { FLASH_GLSL, HAZE_GLSL, NOISE_GLSL, type FlashLights } from './light';
 
 /** Surface kinds understood by the shared shader; `seed` picks a variant. */
 export const HOUSE = 0;
-/** Floodlit stone; seed 1 adds arched windows. */
+/** Floodlit stone; seed 1 adds arched windows, 2 is brighter, 3 + openness (0-0.99) is for modelled facades. */
 export const STONE = 1;
 export const ROOF = 2;
 /** Paving and iron: snow gathers on top. */
@@ -117,7 +117,8 @@ export function surfaceMaterial(flash: FlashLights) {
         } else if (kind < 1.5) {
           float course = fract(vPos.y / 1.1), block = fract(u / 2.4 + 0.5 * floor(mod(vPos.y / 1.1, 2.0)));
           float joint = smoothstep(0.3, 0.1, px) * wall * max(step(course, 0.07), step(block, 0.03));
-          albedo = vec3(0.68, 0.57, 0.42) * grain * (1.0 - 0.4 * joint);
+          bool modelled = seed > 2.99;
+          albedo = vec3(0.68, 0.57, 0.42) * grain * (1.0 - (modelled ? 0.1 : 0.4) * joint);
           if (seed > 0.5 && seed < 1.5) {
             vec2 g = vec2(u / 4.6, y / 9.0), f = fract(g); float ax = abs(f.x - 0.5);
             float win = step(ax, 0.17) * step(0.2, f.y) * step(f.y, 0.78 - ax * ax * 6.0) * wall;
@@ -125,13 +126,18 @@ export function surfaceMaterial(flash: FlashLights) {
           }
           float up = 0.28 + 0.8 * exp(-max(y, 0.0) / 17.0) + 0.25 * smoothstep(30.0, 60.0, y);
           up *= seed > 1.5 ? 1.25 : 1.0;
+          if (modelled) { // columns catch the floodlights, arcades stay deep with a faint warm light inside
+            float open = clamp((seed - 3.0) / 0.99, 0.0, 1.0);
+            up *= (0.06 + 1.1 * open * open) * (0.62 + 0.42 * abs(n.z) + 0.16 * n.x);
+            glow = vec3(1.0, 0.42, 0.12) * 0.07 * (1.0 - open) * (0.2 + 0.8 * on) * smoothstep(30.0, 5.0, y);
+          }
           light += vec3(1.0, 0.62, 0.28) * up * (0.14 + 0.86 * on) * (0.5 + 0.5 * wall) * step(-0.6, n.y);
         } else if (kind < 2.5) {
           float tile = 0.8 + 0.2 * step(0.25, fract(vPos.y * 2.2)) * smoothstep(0.6, 0.2, px);
           float patchy = noise(vPos.xz * 0.16) * 0.7 + noise(vPos.xz * 0.9) * 0.3;
           float snow = smoothstep(0.38, 0.62, patchy * 0.62 + n.y * 0.42 - 0.02);
           albedo = mix(vec3(0.34, 0.13, 0.075) * tile * (0.7 + 0.6 * hash(vec2(seed, 5.0))), vec3(0.55, 0.6, 0.7), snow * 0.85);
-          light += vec3(1.0, 0.6, 0.32) * 0.075 * (0.4 + on);
+          light += vec3(1.0, 0.6, 0.32) * (abs(seed - 9.0) < 0.01 ? 0.26 : 0.075) * (0.4 + on);
         } else if (kind < 3.5) {
           float trodden = 0.62 + 0.38 * smoothstep(0.25, 0.75, fbm(vPos.xz * 0.22));
           float stones = 1.0 - 0.16 * smoothstep(0.08, 0.02, px) * max(step(fract(vPos.x * 1.1), 0.06), step(fract(vPos.z * 1.1), 0.06));

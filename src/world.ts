@@ -13,6 +13,7 @@ import { City } from './city';
 import type { Phase } from './director';
 import { Fireworks, type FireworkSounds, type Kind } from './fireworks';
 import { FLASH_GLSL, FlashLights, HAZE_GLSL, NOISE_GLSL } from './light';
+import { loadParliament } from './parliament';
 import { Crowd } from './people';
 
 const KINDS: Kind[] = ['sphere', 'willow', 'crackle'];
@@ -56,18 +57,18 @@ export class World {
   static async create(canvas: HTMLCanvasElement, sounds: FireworkSounds, reducedMotion: boolean) {
     // Fails first when WebGL is missing, before anything is downloaded.
     const renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
-    const world = new World(renderer, await CityMap.load(), sounds, reducedMotion);
+    const world = new World(renderer, ...await Promise.all([CityMap.load(), loadParliament()]), sounds, reducedMotion);
     await renderer.compileAsync(world.scene, world.camera);
     return world;
   }
 
   private constructor(
-    private readonly renderer: WebGLRenderer, map: CityMap, sounds: FireworkSounds, private readonly reducedMotion: boolean,
+    private readonly renderer: WebGLRenderer, map: CityMap, parliament: ArrayBuffer, sounds: FireworkSounds, private readonly reducedMotion: boolean,
     private readonly flash = new FlashLights(), private readonly pointScale = { value: 1 },
   ) {
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.3;
-    this.city = new City(flash, map, pointScale);
+    this.city = new City(flash, map, parliament, pointScale);
     this.crowd = new Crowd(flash, map, HOME, HEADING, pointScale);
     this.fireworks = new Fireworks(flash, sounds, reducedMotion, pointScale);
     this.water = this.makeWater();

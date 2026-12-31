@@ -22,6 +22,17 @@ npm test
 npm run build
 ```
 
+## Térkép
+
+A házak alaprajza valódi: a `public/budapest.json` az OpenStreetMap adataiból készült
+(© OpenStreetMap közreműködői, [ODbL](https://www.openstreetmap.org/copyright)). Csak akkor kell újra előállítani,
+ha más területet vagy frissebb adatot szeretnél: a `tools/budapest.overpassql` lekérdezés eredményét
+(pl. az [Overpass Turbo](https://overpass-turbo.eu/) oldalról, JSON-ként mentve) ez alakítja át:
+
+```sh
+node tools/build-map.mjs raw.json
+```
+
 ## Kiadás
 
 A fejlesztés a `develop` ágon folyik, onnan semmi nem kerül ki automatikusan.

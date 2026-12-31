@@ -47,6 +47,7 @@ export class CardUi {
   private readonly message: HTMLElement;
   private readonly after: HTMLElement;
   private readonly freeButton: HTMLButtonElement;
+  private readonly credits = el('p', { class: 'credits' });
 
   constructor(card: Card, act: UiActions) {
     const flap = button('', () => { this.envelope.classList.add('opened'); act.open(); }, 'envelope');
@@ -74,6 +75,12 @@ export class CardUi {
     this.after = el('div', { class: 'after' },
       button('Finálé újra', act.replay), this.freeButton, ...editButton(act.edit));
 
+    const osm = el('a', { text: '© OpenStreetMap közreműködői' });
+    osm.href = 'https://www.openstreetmap.org/copyright';
+    osm.target = '_blank';
+    osm.rel = 'noopener';
+    this.credits.append('Térkép: ', osm);
+
     let muted = false;
     const mute = button('Hang ki', () => {
       muted = !muted;
@@ -82,7 +89,7 @@ export class CardUi {
     }, 'btn mute');
 
     this.root.append(this.envelope, this.hint, this.count, this.message,
-      el('div', { class: 'bottom' }, this.skip, this.kinds, this.after), mute);
+      el('div', { class: 'bottom' }, this.skip, this.kinds, this.after, this.credits), mute);
     this.setPhase('envelope');
   }
 
@@ -96,6 +103,7 @@ export class CardUi {
     this.message.hidden = p !== 'message';
     this.after.hidden = p !== 'message' && p !== 'free';
     this.freeButton.hidden = p === 'free';
+    this.credits.hidden = p !== 'envelope' && p !== 'message';
   }
 
   setCount(n: number) {

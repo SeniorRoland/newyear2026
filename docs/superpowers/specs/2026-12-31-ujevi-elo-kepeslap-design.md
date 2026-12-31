@@ -51,6 +51,13 @@ Ha a linkben nincs üzenet, a gépen futó változatban a szerkesztő nyílik me
 
 ## Látvány és hang
 
+**Módosítás (v1.1.0 után) [döntés]:**
+
+- A helyszín elrendezése a valódi várost követi: a megrendelő légi képe szerint, a budai Batthyány tér felől nézve, balra az Országház, jobbra a távolban a Lánchíd. A házak alaprajza az OpenStreetMapből származik.
+- Párás levegő, a folyó fölött sodródó köddel; finomabb hullámzás; uszályok és kikötött hajók a Dunán; részletesebb emberek a rakparton.
+- A rakéták az uszályokról és a Lánchídról indulnak, a fináléban a hídról aranyeső hull a vízbe.
+- Az Országház letöltött modellt kap (Ákos, Sketchfab, CC BY 4.0), amint a megrendelő letöltötte; addig kódból készült épület áll a helyén.
+
 - A realizmust a fények, a füst, a hóesés, a ragyogás és a víztükröződés adja. Az épületek kódból készülnek: felismerhetők, de nem fotórealisztikusak.
 - A zene és a hangok is kódból készülnek, így nincs jogdíjas anyag. Némító gomb végig látható.
 - Gyengébb eszközön a játék magától csökkenti a részecskék számát és a tükröződés minőségét.

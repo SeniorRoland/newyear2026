@@ -68,7 +68,7 @@ class SparkBuffer {
 
 const MOTION = /* glsl */ `
 attribute vec3 aVel, aColor, aTime; attribute vec4 aMotion;
-uniform float uTime, uScale;
+uniform float uScale;
 vec3 place(float t) {
   vec3 p = position + aVel * (1.0 - exp(-aMotion.y * t)) / aMotion.y;
   p.y -= aMotion.z * (t - (1.0 - exp(-aMotion.y * t)) / aMotion.y);
@@ -80,16 +80,17 @@ export class Fireworks {
   readonly group = new Group();
   /** Share of sparks to emit, lowered on slow devices. */
   density = 1;
-  private readonly uniforms = { uTime: { value: 0 }, uScale: { value: 1 } };
+  private readonly uniforms: { uTime: { value: number }; uScale: { value: number } };
   private readonly sparks: SparkBuffer;
   private readonly smoke: SparkBuffer;
   private readonly queue: { at: number; run: () => void }[] = [];
   private time = 0;
 
-  constructor(private readonly flash: FlashLights, private readonly sounds: FireworkSounds, private readonly calm: boolean) {
+  constructor(private readonly flash: FlashLights, private readonly sounds: FireworkSounds, private readonly calm: boolean, uScale: { value: number }) {
+    this.uniforms = { uTime: { value: 0 }, uScale };
     this.sparks = new SparkBuffer(64000, new ShaderMaterial({
       uniforms: this.uniforms, transparent: true, depthWrite: false, blending: AdditiveBlending,
-      vertexShader: /* glsl */ `${MOTION}
+      vertexShader: /* glsl */ `uniform float uTime; ${MOTION}
         varying vec3 vColor;
         void main() {
           float age = uTime - aTime.x, t = age - aTime.z, k = age / aTime.y;
@@ -109,7 +110,7 @@ export class Fireworks {
         void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 1.8); gl_FragColor = vec4(vColor * a, a); }`,
     }));
     this.smoke = new SparkBuffer(220, new ShaderMaterial({
-      uniforms: { ...this.uniforms, ...flash.uniforms }, transparent: true, depthWrite: false,
+      uniforms: { ...flash.uniforms, ...this.uniforms }, transparent: true, depthWrite: false,
       vertexShader: /* glsl */ `${MOTION}${FLASH_GLSL}
         varying vec3 vLight; varying float vAlpha; varying vec2 vSeed;
         void main() {
@@ -135,20 +136,46 @@ export class Fireworks {
     this.group.add(this.smoke.points, this.sparks.points);
   }
 
-  launch(target: Vector3, kind: Kind, size = 1) {
-    const start = new Vector3(target.x * 0.85 + (Math.random() - 0.5) * 30, 2, target.z);
+  /** Sends a rocket from a barge or the bridge; `size` 1 suits a burst about 330 m away. */
+  launch(start: Vector3, target: Vector3, kind: Kind, size = 1) {
     const drag = 1.5;
     const vel = target.clone().sub(start).multiplyScalar(drag / (1 - Math.exp(-drag * RISE)));
     const jitter = new Vector3();
     for (let i = 0; i < 46; i++) {
-      onSphere(jitter).multiplyScalar(i * 0.022);
+      onSphere(jitter).multiplyScalar(i * 0.022 * size);
       this.sparks.push({
         origin: start.clone().add(jitter), vel, color: GOLD, birth: this.time, life: RISE + 0.35,
-        size: i ? 1.5 : 3, drag, gravity: 0, lag: i * 0.011, twinkle: 0,
+        size: (i ? 1.5 : 3) * size, drag, gravity: 0, lag: i * 0.011, twinkle: 0,
       });
     }
+    // Muzzle flash and smoke on the deck.
+    this.puff(start, 26, 2, GOLD);
+    this.flash.add(start.clone().setY(start.y + 8), GOLD, this.calm ? 0.05 : 0.2);
     this.sounds.whistle();
     this.at(RISE, () => this.burst(target, kind, size));
+  }
+
+  /** Golden curtain of sparks pouring from the bridge into the river. */
+  waterfall(from: Vector3, to: Vector3, seconds: number) {
+    const n = Math.round(260 * this.density), side = new Vector3();
+    for (let t = 0; t < seconds; t += 0.25)
+      for (let i = 0; i < n / 4; i++) {
+        const vel = onSphere(side).clone().multiplyScalar(2.4).setY(-3 - Math.random() * 3);
+        const origin = from.clone().lerp(to, Math.random()), birth = this.time + t + Math.random() * 0.25, life = 1.5 + Math.random() * 0.9;
+        for (let j = 0; j < 3; j++)
+          this.sparks.push({ origin, vel, color: GOLD, birth, life, size: 3.4, drag: 0.9, gravity: 7, lag: j * 0.07, twinkle: 0.4 });
+      }
+    for (let t = 0; t < seconds; t += 1.2)
+      this.at(t, () => this.flash.add(from.clone().lerp(to, Math.random()), GOLD, this.calm ? 0.1 : 0.45));
+  }
+
+  private puff(at: Vector3, size: number, count: number, color: Color) {
+    const dir = new Vector3();
+    for (let i = 0; i < count; i++)
+      this.smoke.push({
+        origin: at.clone().add(onSphere(dir).multiplyScalar(size * 0.24)), vel: onSphere(dir).clone().multiplyScalar(size * 0.19), color,
+        birth: this.time, life: 7 + Math.random() * 3, size, drag: 0.9, gravity: 0.5, lag: 0, twinkle: 0,
+      });
   }
 
   private burst(at: Vector3, kind: Kind, size: number) {
@@ -167,17 +194,13 @@ export class Fireworks {
       const life = cfg.life * (0.8 + Math.random() * 0.25);
       for (let j = 0; j < cfg.trail; j++)
         this.sparks.push({
-          origin: at, vel, color: inner ? second : color, birth: this.time, life, size: j ? cfg.size * 0.8 : cfg.size * 1.4,
-          drag: cfg.drag, gravity: cfg.gravity, lag: j * cfg.gap, twinkle: cfg.twinkle,
+          origin: at, vel, color: inner ? second : color, birth: this.time, life, size: (j ? cfg.size * 0.8 : cfg.size * 1.4) * size,
+          drag: cfg.drag, gravity: cfg.gravity * size, lag: j * cfg.gap, twinkle: cfg.twinkle,
         });
     }
-    for (let i = 0; i < 4; i++)
-      this.smoke.push({
-        origin: at.clone().add(onSphere(dir).multiplyScalar(18)), vel: onSphere(dir).clone().multiplyScalar(14), color,
-        birth: this.time, life: 7 + Math.random() * 3, size: 75 * size, drag: 0.9, gravity: 0.5, lag: 0, twinkle: 0,
-      });
-    this.flash.add(at, color, (this.calm ? 0.35 : 1.5) * size);
-    this.sounds.boom(size, kind === 'crackle');
+    this.puff(at, 75 * size, 4, color);
+    this.flash.add(at, color, (this.calm ? 0.35 : 1.5) * Math.min(size, 1.6));
+    this.sounds.boom(Math.min(1.3, size), kind === 'crackle');
   }
 
   /** Writes text on the sky with sparks that fly out from the centre and hover. */
@@ -198,17 +221,16 @@ export class Fireworks {
       for (let j = 0; j < 3; j++)
         this.sparks.push({
           origin: center, vel: offset.clone().multiplyScalar(drag), color, birth: this.time, life: seconds * (0.9 + Math.random() * 0.2),
-          size: 2.6, drag, gravity: 0, lag: j * 0.05, twinkle: 0.3,
+          size: 2.6 * (width / 330), drag, gravity: 0, lag: j * 0.05, twinkle: 0.3,
         });
     }
     this.flash.add(center, GOLD, this.calm ? 0.4 : 2);
     this.sounds.boom(1.6, true);
   }
 
-  update(dt: number, pointScale: number) {
+  update(dt: number) {
     this.time += dt;
     this.uniforms.uTime.value = this.time;
-    this.uniforms.uScale.value = pointScale;
     for (let i = this.queue.length - 1; i >= 0; i--)
       if (this.queue[i].at <= this.time) this.queue.splice(i, 1)[0].run();
     this.sparks.flush();

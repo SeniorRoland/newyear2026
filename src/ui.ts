@@ -47,6 +47,7 @@ export class CardUi {
   private readonly message: HTMLElement;
   private readonly after: HTMLElement;
   private readonly freeButton: HTMLButtonElement;
+  private readonly credits = el('p', { class: 'credits' });
 
   constructor(card: Card, act: UiActions) {
     const flap = button('', () => { this.envelope.classList.add('opened'); act.open(); }, 'envelope');
@@ -74,6 +75,20 @@ export class CardUi {
     this.after = el('div', { class: 'after' },
       button('Finálé újra', act.replay), this.freeButton, ...editButton(act.edit));
 
+    const link = (text: string, href: string) => {
+      const a = el('a', { text });
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      return a;
+    };
+    // Both licences require these credits to stay visible.
+    this.credits.append(
+      'Országház: ', link('Ákos modellje', 'https://sketchfab.com/3d-models/hungarian-parliament-building-wip-ec4f9f1cc8b1433498009fc7df151ecc'),
+      ' átalakítva, ', link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/deed.hu'),
+      ' · Térkép: ', link('© OpenStreetMap közreműködői', 'https://www.openstreetmap.org/copyright'),
+    );
+
     let muted = false;
     const mute = button('Hang ki', () => {
       muted = !muted;
@@ -82,7 +97,7 @@ export class CardUi {
     }, 'btn mute');
 
     this.root.append(this.envelope, this.hint, this.count, this.message,
-      el('div', { class: 'bottom' }, this.skip, this.kinds, this.after), mute);
+      el('div', { class: 'bottom' }, this.skip, this.kinds, this.after, this.credits), mute);
     this.setPhase('envelope');
   }
 
@@ -96,6 +111,7 @@ export class CardUi {
     this.message.hidden = p !== 'message';
     this.after.hidden = p !== 'message' && p !== 'free';
     this.freeButton.hidden = p === 'free';
+    this.credits.hidden = p !== 'envelope' && p !== 'message';
   }
 
   setCount(n: number) {

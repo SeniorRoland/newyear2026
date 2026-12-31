@@ -17,46 +17,47 @@ function showCard(card: Card) {
   document.title = 'Újévi képeslapod érkezett';
   const canvas = document.createElement('canvas');
   const sound = new Sound();
-  let world: World;
-  try {
-    world = new World(canvas, sound, matchMedia('(prefers-reduced-motion: reduce)').matches);
-  } catch (e) {
-    console.warn('3D scene unavailable, showing the plain card.', e);
+  /** Missing until the city has loaded; the envelope is already on screen. */
+  let world: World | undefined;
+  let stopped = false;
+  const plainCard = (reason?: unknown) => {
+    if (stopped) return;
+    stopped = true;
+    console.warn('3D scene unavailable, showing the plain card.', reason);
     showFallback(app, card, edit);
-    return;
-  }
+  };
+  const ready = World.create(canvas, sound, matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   let kind: Kind = 'sphere';
   const onEvent = (e: DirectorEvent) => {
-    if (e.type === 'auto') { world.launchRandom(); return; }
+    if (e.type === 'auto') { world?.launchRandom(); return; }
     if (e.type === 'count') { ui.setCount(e.n); sound.tick(e.n); return; }
     ui.setPhase(e.phase);
-    world.setPhase(e.phase);
+    world?.setPhase(e.phase);
     if (e.phase === 'countdown') sound.setMusic('off');
     if (e.phase === 'show') { sound.finale(); sound.setMusic('finale'); }
     if (e.phase === 'free') sound.setMusic('calm');
   };
   const director = new Director(onEvent);
   const ui = new CardUi(card, {
-    open: () => { sound.start(); director.open(); },
+    open: () => { sound.start(); void ready.then(() => director.open(), () => {}); },
     skip: () => director.skip(), replay: () => director.replay(), free: () => director.free(), edit,
     mute: (m) => sound.setMuted(m), kind: (k) => { kind = k; },
   });
 
   canvas.addEventListener('pointerdown', (e) => {
     const { phase } = director;
-    if (phase !== 'play' && phase !== 'free') return;
+    if (!world || (phase !== 'play' && phase !== 'free')) return;
     world.launchAt((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2, kind);
     ui.launched();
     director.launch();
   });
   app.replaceChildren(canvas, ui.root);
 
-  let stopped = false;
-  canvas.addEventListener('webglcontextlost', () => { stopped = true; showFallback(app, card, edit); });
+  canvas.addEventListener('webglcontextlost', () => plainCard('context lost'));
   let last = performance.now();
   const frame = (now: number) => {
-    if (stopped) return;
+    if (stopped || !world) return;
     const real = Math.max(0, (now - last) / 1000);
     last = now;
     director.tick(real);
@@ -66,8 +67,13 @@ function showCard(card: Card) {
     world.watchFrameRate(real);
     requestAnimationFrame(frame);
   };
-  requestAnimationFrame(frame);
-  if (import.meta.env.DEV) Object.assign(window, { __card: { director, world, sound } });
+  ready.then((w) => {
+    if (stopped) return;
+    world = w;
+    last = performance.now();
+    requestAnimationFrame(frame);
+    if (import.meta.env.DEV) Object.assign(window, { __card: { director, world, sound } });
+  }).catch(plainCard);
 }
 
 const decoded = decodeCard(location.hash);

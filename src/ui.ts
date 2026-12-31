@@ -4,7 +4,7 @@ import type { Kind } from './fireworks';
 import { button, el } from './dom';
 
 export interface UiActions {
-  open(): void; skip(): void; replay(): void; free(): void;
+  open(): void; replay(): void; free(): void;
   /** Back to the editor; only available where the editor runs. */
   edit?(): void;
   mute(muted: boolean): void; kind(k: Kind): void;
@@ -42,7 +42,6 @@ export class CardUi {
   private readonly envelope: HTMLElement;
   private readonly hint = el('p', { class: 'play-hint', text: 'Koppints az égre!' });
   private readonly count = el('div', { class: 'countdown' });
-  private readonly skip: HTMLButtonElement;
   private readonly kinds = el('div', { class: 'kinds' });
   private readonly message: HTMLElement;
   private readonly after: HTMLElement;
@@ -68,12 +67,13 @@ export class CardUi {
     });
     this.kinds.append(...kindButtons);
 
-    this.skip = button('Ugrás a fináléhoz', act.skip, 'btn skip');
+    // Sparks draw the visible message; this copy is for screen readers.
     this.message = messageCard(card);
+    this.message.classList.add('unseen');
     this.message.setAttribute('aria-live', 'polite');
     this.freeButton = button('Szabad tűzijáték', act.free);
     this.after = el('div', { class: 'after' },
-      button('Finálé újra', act.replay), this.freeButton, ...editButton(act.edit));
+      this.freeButton, button('Újra lejátszás', act.replay), ...editButton(act.edit));
 
     const link = (text: string, href: string) => {
       const a = el('a', { text });
@@ -97,16 +97,14 @@ export class CardUi {
     }, 'btn mute');
 
     this.root.append(this.envelope, this.hint, this.count, this.message,
-      el('div', { class: 'bottom' }, this.skip, this.kinds, this.after, this.credits), mute);
+      el('div', { class: 'bottom' }, this.kinds, this.after, this.credits), mute);
     this.setPhase('envelope');
   }
 
   setPhase(p: Phase) {
-    const playing = p === 'play' || p === 'free';
     this.envelope.inert = p !== 'envelope';
-    this.hint.hidden = p !== 'play';
-    this.kinds.hidden = !playing;
-    this.skip.hidden = true;
+    this.hint.hidden = p !== 'free';
+    this.kinds.hidden = p !== 'free';
     this.count.hidden = p !== 'countdown';
     this.message.hidden = p !== 'message';
     this.after.hidden = p !== 'message' && p !== 'free';
@@ -117,6 +115,5 @@ export class CardUi {
   setCount(n: number) {
     this.count.replaceChildren(el('span', { text: String(n) }));
   }
-  showSkip(v: boolean) { if (this.skip.hidden === v) this.skip.hidden = !v; }
   launched() { this.hint.hidden = true; }
 }

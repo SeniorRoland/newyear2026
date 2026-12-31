@@ -1,6 +1,6 @@
 # Újévi élő képeslap
 
-Személyes linkkel küldhető, kb. 5 perces 3D tűzijáték Budapest fölött.
+Személyes linkkel küldhető, kb. másfél perces 3D tűzijáték Budapest fölött.
 
 ## Képeslap készítése
 

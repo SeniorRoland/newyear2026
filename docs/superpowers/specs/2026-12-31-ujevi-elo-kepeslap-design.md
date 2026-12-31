@@ -12,7 +12,7 @@ Realisztikus hangulatú 3D szilveszteri játék, amely élő képeslapként kül
 
 ## Keretek
 
-- Legfeljebb 5–10 perc **[döntés]**, a tervezett hossz kb. 5 perc **[javaslat]**.
+- Legfeljebb 5–10 perc **[döntés]**, a lejátszás kb. másfél perc, utána szabad tűzijáték.
 - Telefonos és asztali böngészőben, telepítés nélkül fut **[javaslat]**.
 - Magyar nyelvű, az égen megjelenő évszám: 2027 **[javaslat]**.
 
@@ -40,14 +40,15 @@ Ha a linkben nincs üzenet, a gépen futó változatban a szerkesztő nyílik me
 
 ## A címzett: a képeslap menete
 
-1. **Boríték (kb. 10 mp):** „Kedves [név], képeslapod érkezett!” A koppintás nyitja ki, és ez indítja a hangot is.
-2. **Érkezés (kb. 30 mp):** a kamera beúszik a havas, éjszakai Duna-part fölött, a Parlamenttel és a Lánchíddal.
-3. **Játék (legfeljebb 3,5 perc):** a rakéta oda száll, ahová a címzett koppint. Három típus van: gömb, aranyeső, csillagszóró. A kilövések sorban életre keltik a várost: ablakok, hídfények, tömeg.
-   - Kb. 25 kilövés vagy 3,5 perc után magától indul a finálé.
-   - Egy perc után megjelenik az „Ugrás a fináléhoz” gomb.
-   - Ha a címzett 8 másodpercig nem koppint, magától is indul egy-egy rakéta.
-4. **Finálé (kb. 1 perc):** 10 másodperces visszaszámlálás, nagy tűzijáték, majd a szikrákból kirajzolódó 2027. Utána ragyogó, jól olvasható szövegként megjelenik az üzenet és az aláírás.
-5. **Utána:** „Finálé újra”, „Szabad tűzijáték” és „Saját képeslap készítése”.
+**Módosítás (v1.2.0 után) [döntés]:** a bevezető után azonnal a visszaszámlálás jön, a külön játékszakasz kimaradt. Az üzenetet és a feladót is szikrák írják az égre, az évszámtól eltérő színnel.
+
+1. **Boríték:** „Kedves [név], képeslapod érkezett!” A koppintás nyitja ki, és ez indítja a hangot is.
+2. **Bevezető (30 mp):** a kamera a város fölül leereszkedik a budai rakpartra, közben kigyúlnak a fények.
+3. **Visszaszámlálás (10 mp).**
+4. **Tűzijáték (40 mp):** magától megy, a végére felerősödik. A címzett koppintással saját rakétát is indíthat.
+5. **2027 (9 mp):** aranyszínű szikrákból.
+6. **Üzenet:** kék szikrákból, alatta a feladó rózsaszínnel. Addig marad kint, amíg a címzett nem választ.
+7. **Utána:** „Szabad tűzijáték” (három rakétatípussal) vagy „Újra lejátszás” a bevezetőtől.
 
 ## Látvány és hang
 

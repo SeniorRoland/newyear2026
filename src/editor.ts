@@ -100,7 +100,7 @@ export function showEditor(root: HTMLElement, invalidLink: boolean) {
 
   const main = el('main', { class: 'editor' },
     el('h1', { text: 'Küldj tűzijátékot Budapestről' }),
-    el('p', { class: 'lead', text: 'Írd meg az üzeneted. Akinek elküldöd, öt percig tűzijátékozik a Duna fölött, a végén pedig ezt olvassa az égen.' }));
+    el('p', { class: 'lead', text: 'Írd meg az üzeneted. Akinek elküldöd, tűzijátékot kap a Duna fölött, a végén pedig ezt olvassa az égen.' }));
   if (invalidLink)
     main.append(el('p', { class: 'warning', text: 'Ez a képeslaplink hiányos vagy sérült. Készíts helyette egy újat.' }));
   main.append(form);

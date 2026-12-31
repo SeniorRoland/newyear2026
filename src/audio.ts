@@ -52,7 +52,7 @@ export class Sound implements FireworkSounds {
     if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.8, this.ctx.currentTime, 0.05);
   }
 
-  /** Quiet music during play, silence for the countdown, the song for the finale. */
+  /** Quiet music for the intro and free play, silence for the countdown, the song for the finale. */
   setMusic(mode: 'calm' | 'off' | 'finale') {
     if (mode === this.mode) return;
     this.mode = mode;

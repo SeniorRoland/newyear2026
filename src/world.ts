@@ -10,16 +10,17 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { bridgePoint } from './bridge';
 import { CityMap } from './budapest';
 import { City } from './city';
-import type { Phase } from './director';
+import type { Card } from './card';
+import { SECONDS, type Phase } from './director';
 import { Fireworks, type FireworkSounds, type Kind } from './fireworks';
 import { FLASH_GLSL, FlashLights, HAZE_GLSL, NOISE_GLSL } from './light';
 import { loadParliament } from './parliament';
 import { Crowd } from './people';
+import { SkyText } from './skytext';
 
 const KINDS: Kind[] = ['sphere', 'willow', 'crackle'];
 /** Layer seen by the main camera only, so it is not drawn again for the reflection. */
 const NEAR_LAYER = 1;
-const ARRIVAL_SECONDS = 30;
 /** Viewpoint on the Buda embankment near Batthyány tér, looking downstream: Parliament left, Chain Bridge right. */
 const HOME = new Vector3(-232, 12.6, 518);
 /** Viewing direction in radians, turning from Pest (0) towards downstream (pi/2). */
@@ -36,6 +37,7 @@ export class World {
   private readonly crowd: Crowd;
   private readonly fireworks: Fireworks;
   private readonly water: Reflector;
+  private readonly text: SkyText;
   // Starts from the aerial view over Buda and glides down to the quay.
   private readonly path = new CatmullRomCurve3([
     new Vector3(-640, 400, 800), new Vector3(-520, 270, 690), new Vector3(-390, 130, 590), new Vector3(-285, 42, 535), HOME,
@@ -43,7 +45,6 @@ export class World {
   private readonly look = new Vector3();
   private phase: Phase = 'envelope';
   private phaseTime = 0;
-  private lifeTarget = 0;
   private nextShot = 0;
   private waterfallAt = Infinity;
   private pan = 0;
@@ -54,16 +55,16 @@ export class World {
   private fpsBefore = 0;
   private settled = false;
 
-  static async create(canvas: HTMLCanvasElement, sounds: FireworkSounds, reducedMotion: boolean) {
+  static async create(canvas: HTMLCanvasElement, card: Card, sounds: FireworkSounds, reducedMotion: boolean) {
     // Fails first when WebGL is missing, before anything is downloaded.
     const renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
-    const world = new World(renderer, ...await Promise.all([CityMap.load(), loadParliament()]), sounds, reducedMotion);
+    const world = new World(renderer, ...await Promise.all([CityMap.load(), loadParliament()]), card, sounds, reducedMotion);
     await renderer.compileAsync(world.scene, world.camera);
     return world;
   }
 
   private constructor(
-    private readonly renderer: WebGLRenderer, map: CityMap, parliament: ArrayBuffer, sounds: FireworkSounds, private readonly reducedMotion: boolean,
+    private readonly renderer: WebGLRenderer, map: CityMap, parliament: ArrayBuffer, card: Card, sounds: FireworkSounds, private readonly reducedMotion: boolean,
     private readonly flash = new FlashLights(), private readonly pointScale = { value: 1 },
   ) {
     renderer.toneMapping = ACESFilmicToneMapping;
@@ -72,9 +73,11 @@ export class World {
     this.crowd = new Crowd(flash, map, HOME, HEADING, pointScale);
     this.fireworks = new Fireworks(flash, sounds, reducedMotion, pointScale);
     this.water = this.makeWater();
+    this.text = new SkyText(card, pointScale);
+    this.camera.add(this.text.group);
     const near = [this.crowd.group, this.makeSnow(), this.makeMist(map)];
     for (const o of near) o.traverse((c) => c.layers.set(NEAR_LAYER));
-    this.scene.add(this.makeSky(), this.city.group, this.water, this.fireworks.group, ...near);
+    this.scene.add(this.makeSky(), this.city.group, this.water, this.fireworks.group, this.camera, ...near);
     // Create the mirrored camera before enabling the near layer on the main one.
     (this.water as unknown as { getReflectionCamera(c: PerspectiveCamera): PerspectiveCamera }).getReflectionCamera(this.camera);
     this.camera.layers.enable(NEAR_LAYER);
@@ -94,18 +97,21 @@ export class World {
     this.phase = p;
     this.phaseTime = 0;
     this.nextShot = 0;
-    this.waterfallAt = p === 'show' ? 6 : Infinity;
-    if (p === 'countdown' || p === 'free') this.lifeTarget = 1;
+    this.waterfallAt = p === 'show' ? 14 : Infinity;
+    if (p === 'message') this.text.show(this.camera); else this.text.hide();
     if (p === 'year') {
       const d = 420;
-      this.fireworks.writeText('2027', this.skyPoint(0, 0.38, d), this.camera.quaternion, this.visibleWidth(d) * (this.camera.aspect < 1 ? 0.86 : 0.55), 11);
+      this.fireworks.writeText('2027', this.skyPoint(0, 0.38, d), this.camera.quaternion, this.visibleWidth(d) * (this.camera.aspect < 1 ? 0.86 : 0.55), 9.5);
     }
   }
-  /** 0 = sleeping city, 1 = every window lit and the quay full. */
-  setLife(v: number) { this.lifeTarget = Math.max(this.lifeTarget, Math.min(1, v)); }
+  /** 0 = sleeping city, 1 = every window lit and the quay full; it wakes up on the way in. */
+  private get wantedLife() {
+    if (this.phase === 'envelope') return 0.06;
+    return this.phase === 'arrival' ? 0.06 + 0.7 * Math.min(1, this.phaseTime / SECONDS.arrival) : 1;
+  }
 
   /** Fires from the barge or bridge below the pointer, bursting where it was tapped (normalised device coordinates). */
-  launchAt(x: number, y: number, kind: Kind, size = 1) {
+  launchAt(x: number, y: number, kind = KINDS[Math.floor(Math.random() * KINDS.length)], size = 1) {
     const sites = this.city.launchSites.map((p) => ({ p, off: Math.abs(p.clone().project(this.camera).x - x) + Math.random() * 0.12 }));
     const { p } = sites.reduce((a, b) => (b.off < a.off ? b : a));
     // Keep bursts above the rooftops when someone taps the water.
@@ -115,20 +121,20 @@ export class World {
     this.fireworks.launch(p, target, kind, size * Math.min(2.8, Math.max(0.8, away / NOMINAL)));
   }
   launchRandom(big = false) {
-    const kind = KINDS[Math.floor(Math.random() * KINDS.length)];
-    this.launchAt((Math.random() - 0.5) * 1.7, 0.02 + Math.random() * 0.7, kind, big ? 0.9 + Math.random() * 0.35 : 0.9);
+    this.launchAt((Math.random() - 0.5) * 1.7, 0.02 + Math.random() * 0.7, undefined, big ? 0.9 + Math.random() * 0.35 : 0.9);
   }
 
   update(dt: number) {
     this.phaseTime += dt;
     const life = this.flash.uniforms.uLife;
-    life.value += (this.lifeTarget - life.value) * Math.min(1, dt * 0.8);
+    life.value += (this.wantedLife - life.value) * Math.min(1, dt * 0.8);
     this.runShow(dt);
     this.moveCamera(dt);
     this.flash.update(dt);
     const party = this.phase === 'show' || this.phase === 'year' || this.phase === 'message';
     this.crowd.update(life.value, party && !this.reducedMotion ? 1 : 0, [1, 0.8, 0.55, 0.4][this.quality]);
     this.fireworks.update(dt);
+    this.text.update(dt);
     this.composer.render(dt);
   }
 
@@ -156,20 +162,22 @@ export class World {
       this.waterfallAt = Infinity;
       this.fireworks.waterfall(bridgePoint(0.03, 13, -7.4), bridgePoint(0.97, 13, -7.4), 9);
     }
-    const every = { show: 0.3, year: 2.6, message: 2.4 }[this.phase as string];
+    // The show builds up slowly and ends in a barrage.
+    const progress = this.phaseTime / SECONDS.show;
+    const every = { show: progress < 0.72 ? 0.75 - 0.4 * progress : 0.24, year: 2.6, message: 3.2 }[this.phase as string];
     if (!every) return;
     this.nextShot -= dt;
     if (this.nextShot > 0) return;
     this.nextShot = every * (0.6 + Math.random() * 0.8) * (this.reducedMotion ? 2.5 : 1);
     if (this.phase === 'show') this.launchRandom(true);
     // Leave the middle of the sky to the year and the message.
-    else this.launchAt((Math.random() < 0.5 ? -1 : 1) * (0.68 + Math.random() * 0.25), Math.random() * 0.5, this.phase === 'year' ? 'willow' : KINDS[Math.floor(Math.random() * 3)], 0.6);
+    else this.launchAt((Math.random() < 0.5 ? -1 : 1) * (0.68 + Math.random() * 0.25), Math.random() * 0.5, this.phase === 'year' ? 'willow' : undefined, 0.6);
   }
 
   private moveCamera(dt: number) {
     const portrait = this.camera.aspect < 1;
     const t = this.reducedMotion || !['envelope', 'arrival'].includes(this.phase) ? 1
-      : this.phase === 'envelope' ? 0 : Math.min(1, this.phaseTime / ARRIVAL_SECONDS);
+      : this.phase === 'envelope' ? 0 : Math.min(1, this.phaseTime / SECONDS.arrival);
     const e = t * t * (3 - 2 * t), time = this.flash.uniforms.uTime.value;
     this.path.getPoint(e, this.camera.position);
     if (!this.reducedMotion) {
@@ -177,8 +185,8 @@ export class World {
       this.camera.position.y += Math.sin(time * 0.17) * 0.25 * e;
     }
     // A phone held upright only fits half the panorama, so it pans slowly to the bridge and back.
-    const panning = portrait && !this.reducedMotion && (this.phase === 'play' || this.phase === 'free');
-    const wanted = panning ? 0.5 - 0.5 * Math.cos(this.phaseTime * 0.13) : 0;
+    const panning = portrait && !this.reducedMotion && (this.phase === 'free' || (this.phase === 'show' && this.phaseTime < 32));
+    const wanted = panning ? 0.5 - 0.5 * Math.cos((this.phaseTime / 32) * Math.PI * 2) : 0;
     this.pan += (wanted - this.pan) * Math.min(1, dt * 0.7);
     const heading = portrait ? 0.46 + 0.7 * this.pan : HEADING, rise = portrait ? 0.24 : 0.175;
     const home = new Vector3(Math.sin(heading), rise, -Math.cos(heading)).multiplyScalar(500).add(HOME);
@@ -210,6 +218,7 @@ export class World {
     this.water.getRenderTarget().setSize(Math.max(64, Math.round(w * mirror)), Math.max(64, Math.round(h * mirror)));
     this.fireworks.density = [1, 0.8, 0.6, 0.45][this.quality];
     this.pointScale.value = (h * ratio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+    this.text.layout(this.camera);
   }
 
   private makeSky() {

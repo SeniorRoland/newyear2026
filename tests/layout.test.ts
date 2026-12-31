@@ -16,8 +16,11 @@ describe('wrapText', () => {
 describe('fitText', () => {
   it('uses the largest size that fits', () => {
     const { size, lines } = fitText('Boldog új évet!', measure, 600, 300);
-    expect(size).toBe(56);
+    expect(size).toBe(72);
     expect(lines).toEqual(['Boldog új évet!']);
+  });
+  it('shrinks the text rather than breaking a word', () => {
+    expect(fitText('Boldogságot mindenkinek!', measure, 345, 400).lines).toEqual(['Boldogságot', 'mindenkinek!']);
   });
   it('fits the longest message on a phone at a readable size', () => {
     const { size, lines } = fitText('Boldog évet '.repeat(17).slice(0, 200), measure, 345, 340);

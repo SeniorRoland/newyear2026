@@ -107,6 +107,8 @@ input::placeholder, textarea::placeholder { color: #8993b3; }
   background: linear-gradient(#070b1a, #1c2450 75%, #4a3348);
 }
 .fallback-year { margin: 0; font-size: clamp(4rem, 20vw, 8rem); line-height: 1; color: var(--gold); }
+.fallback h1 { margin: 0; font-weight: 400; font-size: clamp(1.5rem, 5vw, 2.2rem); text-align: center; text-wrap: balance; }
+.fallback .lead { margin: 0; text-align: center; max-width: 34em; }
 .fallback .message { position: static; translate: none; max-height: none; }
 
 @media (max-height: 480px) {

@@ -2,16 +2,16 @@ import './style.css';
 import { Sound } from './audio';
 import { decodeCard, type Card } from './card';
 import { Director, MAX_LAUNCHES, type DirectorEvent } from './director';
-import { showEditor } from './editor';
 import type { Kind } from './fireworks';
-import { CardUi, showFallback } from './ui';
+import { CardUi, showFallback, showNoCard } from './ui';
 import { World } from './world';
 
 const app = document.getElementById('app')!;
 // A different card may be pasted into the same tab.
 addEventListener('hashchange', () => location.reload());
 
-const createOwn = () => { location.hash = ''; };
+// The editor is left out of the public build; it runs only with `npm run dev`.
+const edit = import.meta.env.DEV ? () => { location.hash = ''; } : undefined;
 
 function showCard(card: Card) {
   document.title = 'Újévi képeslapod érkezett';
@@ -22,7 +22,7 @@ function showCard(card: Card) {
     world = new World(canvas, sound, matchMedia('(prefers-reduced-motion: reduce)').matches);
   } catch (e) {
     console.warn('3D scene unavailable, showing the plain card.', e);
-    showFallback(app, card, createOwn);
+    showFallback(app, card, edit);
     return;
   }
 
@@ -39,7 +39,7 @@ function showCard(card: Card) {
   const director = new Director(onEvent);
   const ui = new CardUi(card, {
     open: () => { sound.start(); director.open(); },
-    skip: () => director.skip(), replay: () => director.replay(), free: () => director.free(), create: createOwn,
+    skip: () => director.skip(), replay: () => director.replay(), free: () => director.free(), edit,
     mute: (m) => sound.setMuted(m), kind: (k) => { kind = k; },
   });
 
@@ -53,7 +53,7 @@ function showCard(card: Card) {
   app.replaceChildren(canvas, ui.root);
 
   let stopped = false;
-  canvas.addEventListener('webglcontextlost', () => { stopped = true; showFallback(app, card, createOwn); });
+  canvas.addEventListener('webglcontextlost', () => { stopped = true; showFallback(app, card, edit); });
   let last = performance.now();
   const frame = (now: number) => {
     if (stopped) return;
@@ -72,4 +72,5 @@ function showCard(card: Card) {
 
 const decoded = decodeCard(location.hash);
 if (decoded.kind === 'ok') showCard(decoded.card);
-else showEditor(app, decoded.kind === 'invalid');
+else if (import.meta.env.DEV) void import('./editor').then((m) => m.showEditor(app, decoded.kind === 'invalid'));
+else showNoCard(app, decoded.kind === 'invalid');

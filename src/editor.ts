@@ -1,4 +1,4 @@
-import { LIMITS, encodeCard, textLength, validateCard, type Card } from './card';
+import { LIMITS, cardUrl, encodeCard, textLength, validateCard, type Card } from './card';
 import { button, el } from './dom';
 
 const DRAFT = 'ujevi-kepeslap-piszkozat';
@@ -76,7 +76,7 @@ export function showEditor(root: HTMLElement, invalidLink: boolean) {
   const copy = async () => {
     const card = valid();
     if (!card) return;
-    const url = `${location.href.split('#')[0]}#${encodeCard(card)}`;
+    const url = cardUrl(card);
     linkBox.value = url;
     result.hidden = false;
     let note = 'A linket kimásoltam, már küldheted is.';
@@ -84,8 +84,6 @@ export function showEditor(root: HTMLElement, invalidLink: boolean) {
       note = 'Jelöld ki és másold ki ezt a linket:';
       linkBox.focus();
     }
-    if (/^(localhost|127\.|\[::1\])/.test(location.hostname))
-      note += ' Ez a link egyelőre csak ezen a gépen nyílik meg, mert a képeslap még nincs feltéve webtárhelyre.';
     status.textContent = note;
   };
   form.addEventListener('submit', (e) => { e.preventDefault(); void copy(); });
@@ -104,7 +102,7 @@ export function showEditor(root: HTMLElement, invalidLink: boolean) {
     el('h1', { text: 'Küldj tűzijátékot Budapestről' }),
     el('p', { class: 'lead', text: 'Írd meg az üzeneted. Akinek elküldöd, öt percig tűzijátékozik a Duna fölött, a végén pedig ezt olvassa az égen.' }));
   if (invalidLink)
-    main.append(el('p', { class: 'warning', text: 'Ez a képeslaplink hiányos vagy sérült. Kérd el újra a feladótól, vagy készíts itt egy sajátot.' }));
+    main.append(el('p', { class: 'warning', text: 'Ez a képeslaplink hiányos vagy sérült. Készíts helyette egy újat.' }));
   main.append(form);
   root.replaceChildren(main);
 }

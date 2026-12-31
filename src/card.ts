@@ -17,6 +17,11 @@ export function encodeCard(card: Card): string {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+/** Where recipients open cards; the editor itself only runs locally. */
+const PUBLIC_URL = 'https://seniorroland.github.io/newyear2026/';
+
+export const cardUrl = (card: Card) => `${PUBLIC_URL}#${encodeCard(card)}`;
+
 export type Decoded = { kind: 'empty' } | { kind: 'invalid' } | { kind: 'ok'; card: Card };
 
 export function decodeCard(hash: string): Decoded {

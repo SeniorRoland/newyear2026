@@ -50,6 +50,13 @@ Ha a linkben nincs üzenet, a gépen futó változatban a szerkesztő nyílik me
 6. **Üzenet:** kék drónfényekből, alatta a feladó rózsaszínnel. A drónraj a vízről száll fel, és kb. 200 méterre, a Duna közepe fölött áll össze **[döntés]**. Addig marad kint, amíg a címzett nem választ. A felirat a folyó fölött lebeg, a látószög lassan körbeleng körülötte (a kamera addig mozdul, ameddig a házak engedik, a többit a raj fordulása adja) (kb. ±15°), húzással pedig oldalra ±30°-ig, felfelé 25°-ig, lefelé 15°-ig forgatható **[döntés]**. Csökkentett mozgásnál magától nem mozog, de húzni lehet.
 7. **Utána:** „Szabad tűzijáték” (három rakétatípussal) vagy „Újra lejátszás” a bevezetőtől.
 
+**Gombok és súgó:** a hang, a „Szabad tűzijáték”, az „Újra lejátszás” és a rakétatípusok gombja ikon. Egérrel rámutatáskor
+jelenik meg a nevük, érintőképernyőn viszont állandó felirat van alattuk. A tűzijáték közben is felirat szól arról, hogy
+koppintással rakéta indítható; az első rakétánál, de legkésőbb 15 másodperc után eltűnik.
+
+**Megosztási előnézet:** a link előnézete minden képeslapnál azonos (`public/elonezet.jpg` és az `index.html` og-címkéi),
+mert a személyes rész a link # utáni felében van, amit a megosztó szolgáltatások nem kapnak meg.
+
 ## Látvány és hang
 
 **Módosítás (v1.1.0 után) [döntés]:**

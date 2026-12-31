@@ -54,6 +54,7 @@ export class CardUi {
   readonly root = el('div', { class: 'ui' });
   private readonly envelope: HTMLElement;
   private readonly hint = el('p', { class: 'play-hint', text: 'Koppints az égre!' });
+  private readonly showHint = el('p', { class: 'show-hint', text: 'Koppints az égre, és indíts te is rakétát!' });
   private readonly lookHint = el('p', { class: 'look-hint', text: 'Húzd el a képet, és nézz körül!' });
   private readonly count = el('div', { class: 'countdown' });
   private readonly kinds = el('div', { class: 'kinds' });
@@ -108,13 +109,14 @@ export class CardUi {
     }, 'mute');
 
     this.root.append(this.envelope, this.hint, this.count, this.message,
-      el('div', { class: 'bottom' }, this.lookHint, this.kinds, this.after, this.credits), mute);
+      el('div', { class: 'bottom' }, this.showHint, this.lookHint, this.kinds, this.after, this.credits), mute);
     this.setPhase('envelope');
   }
 
   setPhase(p: Phase) {
     this.envelope.inert = p !== 'envelope';
     this.hint.hidden = p !== 'free';
+    this.showHint.hidden = p !== 'show';
     this.lookHint.hidden = p !== 'message';
     this.kinds.hidden = p !== 'free';
     this.count.hidden = p !== 'countdown';
@@ -128,5 +130,5 @@ export class CardUi {
     this.count.replaceChildren(el('span', { text: String(n) }));
   }
   lookedAround() { this.lookHint.hidden = true; }
-  launched() { this.hint.hidden = true; }
+  launched() { this.hint.hidden = this.showHint.hidden = true; }
 }

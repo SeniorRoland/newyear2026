@@ -1,0 +1,93 @@
+import type { Card } from './card';
+import type { Phase } from './director';
+import type { Kind } from './fireworks';
+import { button, el } from './dom';
+
+export interface UiActions {
+  open(): void; skip(): void; replay(): void; free(): void; create(): void;
+  mute(muted: boolean): void; kind(k: Kind): void;
+}
+
+const KINDS: [Kind, string][] = [['sphere', 'Gömb'], ['willow', 'Aranyeső'], ['crackle', 'Csillagszóró']];
+
+function messageCard(card: Card) {
+  return el('div', { class: 'message' },
+    el('p', { class: 'message-to', text: `Kedves ${card.to}!` }),
+    el('p', { class: 'message-text', text: card.message }),
+    el('p', { class: 'message-from', text: card.from }));
+}
+
+/** Plain card for devices that cannot show the 3D scene. */
+export function showFallback(root: HTMLElement, card: Card, create: () => void) {
+  root.replaceChildren(el('main', { class: 'fallback' },
+    el('p', { class: 'fallback-year', text: '2027' }), messageCard(card),
+    button('Saját képeslap készítése', create)));
+}
+
+export class CardUi {
+  readonly root = el('div', { class: 'ui' });
+  private readonly envelope: HTMLElement;
+  private readonly hint = el('p', { class: 'play-hint', text: 'Koppints az égre!' });
+  private readonly count = el('div', { class: 'countdown' });
+  private readonly skip: HTMLButtonElement;
+  private readonly kinds = el('div', { class: 'kinds' });
+  private readonly message: HTMLElement;
+  private readonly after: HTMLElement;
+  private readonly freeButton: HTMLButtonElement;
+
+  constructor(card: Card, act: UiActions) {
+    const flap = button('', () => { this.envelope.classList.add('opened'); act.open(); }, 'envelope');
+    flap.append(
+      el('span', { class: 'env-flap' }), el('span', { class: 'env-seal', text: '2027' }),
+      el('span', { class: 'env-text', text: `Kedves ${card.to}, képeslapod érkezett!` }));
+    this.envelope = el('div', { class: 'envelope-wrap' }, flap, el('p', { class: 'env-hint', text: 'Koppints a borítékra. Hanggal az igazi.' }));
+
+    this.kinds.setAttribute('role', 'group');
+    this.kinds.setAttribute('aria-label', 'Rakéta típusa');
+    const kindButtons = KINDS.map(([k, name], i) => {
+      const b = button(name, () => {
+        kindButtons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        act.kind(k);
+      }, 'btn kind');
+      b.setAttribute('aria-pressed', String(i === 0));
+      return b;
+    });
+    this.kinds.append(...kindButtons);
+
+    this.skip = button('Ugrás a fináléhoz', act.skip, 'btn skip');
+    this.message = messageCard(card);
+    this.message.setAttribute('aria-live', 'polite');
+    this.freeButton = button('Szabad tűzijáték', act.free);
+    this.after = el('div', { class: 'after' },
+      button('Finálé újra', act.replay), this.freeButton, button('Saját képeslap készítése', act.create));
+
+    let muted = false;
+    const mute = button('Hang ki', () => {
+      muted = !muted;
+      mute.textContent = muted ? 'Hang be' : 'Hang ki';
+      act.mute(muted);
+    }, 'btn mute');
+
+    this.root.append(this.envelope, this.hint, this.count, this.message,
+      el('div', { class: 'bottom' }, this.skip, this.kinds, this.after), mute);
+    this.setPhase('envelope');
+  }
+
+  setPhase(p: Phase) {
+    const playing = p === 'play' || p === 'free';
+    this.envelope.inert = p !== 'envelope';
+    this.hint.hidden = p !== 'play';
+    this.kinds.hidden = !playing;
+    this.skip.hidden = true;
+    this.count.hidden = p !== 'countdown';
+    this.message.hidden = p !== 'message';
+    this.after.hidden = p !== 'message' && p !== 'free';
+    this.freeButton.hidden = p === 'free';
+  }
+
+  setCount(n: number) {
+    this.count.replaceChildren(el('span', { text: String(n) }));
+  }
+  showSkip(v: boolean) { if (this.skip.hidden === v) this.skip.hidden = !v; }
+  launched() { this.hint.hidden = true; }
+}

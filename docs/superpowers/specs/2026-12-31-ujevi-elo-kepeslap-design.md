@@ -42,7 +42,7 @@ Ha a linkben nincs üzenet, a gépen futó változatban a szerkesztő nyílik me
 
 **Módosítás (v1.2.0 után) [döntés]:** a bevezető után azonnal a visszaszámlálás jön, a külön játékszakasz kimaradt. Az üzenetet és a feladót is szikrák írják az égre, az évszámtól eltérő színnel.
 
-1. **Boríték:** „Kedves [név], képeslapod érkezett!” A koppintás nyitja ki, és ez indítja a hangot is.
+1. **Boríték:** „Kedves [név], képeslapod érkezett!” Térbeli papírboríték viaszpecséttel, amely az egeret vagy a telefon mozdítását követi. A koppintás nyitja ki, és ez indítja a hangot is. Nyitáskor kihajlik a füle, kiemelkedik a levél, majd az egész elszáll a néző mellett **[döntés]**.
 2. **Bevezető (30 mp):** a kamera a város fölül leereszkedik a budai rakpartra, közben kigyúlnak a fények.
 3. **Visszaszámlálás (10 mp).**
 4. **Tűzijáték (40 mp):** magától megy, a végére felerősödik. A címzett koppintással saját rakétát is indíthat.

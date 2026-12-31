@@ -2,6 +2,7 @@ import type { Card } from './card';
 import type { Phase } from './director';
 import type { Kind } from './fireworks';
 import { button, el } from './dom';
+import { createEnvelope } from './envelope';
 
 export interface UiActions {
   open(): void; replay(): void; free(): void;
@@ -61,11 +62,7 @@ export class CardUi {
   private readonly credits = el('p', { class: 'credits' });
 
   constructor(card: Card, act: UiActions) {
-    const flap = button('', () => { this.envelope.classList.add('opened'); act.open(); }, 'envelope');
-    flap.append(
-      el('span', { class: 'env-flap' }), el('span', { class: 'env-seal', text: '2027' }),
-      el('span', { class: 'env-text', text: `Kedves ${card.to}, képeslapod érkezett!` }));
-    this.envelope = el('div', { class: 'envelope-wrap' }, flap, el('p', { class: 'env-hint', text: 'Koppints a borítékra. Hanggal az igazi.' }));
+    this.envelope = createEnvelope(card.to, act.open);
 
     this.kinds.setAttribute('role', 'group');
     this.kinds.setAttribute('aria-label', 'Rakéta típusa');

@@ -25,12 +25,16 @@ export function wrapText(text: string, measure: (text: string) => number, width:
 }
 
 export const LINE_HEIGHT = 1.3;
-const LARGEST = 56, SMALLEST = 14;
+const LARGEST = 72, SMALLEST = 14;
+/** Down to this size words are kept whole. */
+const KEEP_WORDS = 24;
 
 /** Largest font size at which the text fits the box. */
 export function fitText(text: string, measure: Measure, width: number, height: number): { size: number; lines: string[] } {
+  const longest = (size: number) => Math.max(...text.split(/\s+/).map((word) => measure(word, size)));
   for (const source of [text, text.replace(/\s+/g, ' ')])
     for (let size = LARGEST; size >= SMALLEST; size--) {
+      if (size > KEEP_WORDS && longest(size) > width) continue;
       const lines = wrapText(source, (s) => measure(s, size), width);
       if (lines.length * size * LINE_HEIGHT <= height) return { size, lines };
     }

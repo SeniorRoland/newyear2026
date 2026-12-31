@@ -48,8 +48,8 @@ export class World {
     new Vector3(-640, 400, 800), new Vector3(-520, 270, 690), new Vector3(-390, 130, 590), new Vector3(-285, 42, 535), HOME,
   ]);
   private readonly look = new Vector3();
-  /** Part of the downward view shown by tilting the text, as the quay is in the way. */
-  private tilt = 0;
+  /** Part of the view around the message shown by turning the swarm, as houses and the quay limit the camera. */
+  private readonly turn = { yaw: 0, tilt: 0, back: 0 };
   private phase: Phase = 'envelope';
   private phaseTime = 0;
   private nextShot = 0;
@@ -80,7 +80,7 @@ export class World {
     this.crowd = new Crowd(flash, map, HOME, HEADING, pointScale);
     this.fireworks = new Fireworks(flash, sounds, reducedMotion, pointScale);
     this.water = this.makeWater();
-    this.text = new SkyText(card, reducedMotion, pointScale);
+    this.text = new SkyText(card, reducedMotion, pointScale, NEAR_LAYER);
     this.orbit = new Orbit(reducedMotion);
     const near = [this.crowd.group, this.makeSnow(), this.makeMist(map)];
     for (const o of near) o.traverse((c) => c.layers.set(NEAR_LAYER));
@@ -147,7 +147,7 @@ export class World {
     const party = this.phase === 'show' || this.phase === 'year' || this.phase === 'message';
     this.crowd.update(life.value, party && !this.reducedMotion ? 1 : 0, [1, 0.8, 0.55, 0.4][this.quality]);
     this.fireworks.update(dt);
-    this.text.update(dt, this.tilt);
+    this.text.update(dt, this.camera, this.turn);
     this.composer.render(dt);
   }
 
@@ -220,24 +220,26 @@ export class World {
     this.camera.updateMatrixWorld();
   }
 
-  /** Swings the whole view around the message, so the text stays in place while the city moves behind it. */
+  /** Shows the message from another side: the camera flies as far as the houses allow, the swarm turns the rest. */
   private circleText(dt: number) {
-    const { orbit } = this;
+    const { orbit, turn } = this;
     orbit.update(dt, this.phase === 'message');
-    this.tilt = 0;
+    turn.yaw = turn.tilt = turn.back = 0;
     if (Math.abs(orbit.yaw) + Math.abs(orbit.up) < 1e-5) return;
     const { position, quaternion } = this.camera, { pivot } = this.text;
     const right = new Vector3(1, 0, 0).applyQuaternion(quaternion), arm = position.clone().sub(pivot);
-    // At the sides perspective enlarges the near end of the lines: step back and look a little higher to keep it on screen.
-    const side = Math.min(1, Math.abs(orbit.yaw) / LIMIT.yaw);
-    arm.multiplyScalar(1 + 0.22 * side);
-    const swing = (up: number) => new Quaternion().setFromAxisAngle(UP, orbit.yaw).multiply(new Quaternion().setFromAxisAngle(right, -up));
-    let up = orbit.up, turn = swing(up);
-    // Never sink into the quay: stop there and tilt the text instead.
-    while (up < 0 && pivot.y + arm.clone().applyQuaternion(turn).y < LOWEST) turn = swing(up = Math.min(0, up + 0.005));
-    this.tilt = orbit.up - up;
-    position.copy(pivot).add(arm.applyQuaternion(turn));
-    quaternion.premultiply(turn).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.1 * side * side));
+    // Up to 4.5 degrees to the right, where the houses stand, and 12.5 to the left, over the river.
+    const share = orbit.yaw / LIMIT.yaw, yaw = LIMIT.yaw * (0.283 * share - 0.133 * share * share);
+    const swing = (up: number) => new Quaternion().setFromAxisAngle(UP, yaw).multiply(new Quaternion().setFromAxisAngle(right, -up));
+    let up = orbit.up * 0.5, view = swing(up);
+    // Never sink into the quay.
+    while (up < 0 && pivot.y + arm.clone().applyQuaternion(view).y < LOWEST) view = swing(up = Math.min(0, up + 0.001));
+    turn.yaw = orbit.yaw - yaw;
+    turn.tilt = orbit.up - up;
+    // Perspective enlarges the near end of the lines: move away and look a little higher to keep it on screen.
+    turn.back = 0.22 * Math.min(1, Math.abs(share));
+    position.copy(pivot).add(arm.applyQuaternion(view));
+    quaternion.premultiply(view).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.1 * share * share));
   }
 
   private skyPoint(x: number, y: number, distance: number) {

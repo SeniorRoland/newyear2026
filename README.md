@@ -1,0 +1,32 @@
+# Újévi élő képeslap
+
+Személyes linkkel küldhető, kb. 5 perces 3D tűzijáték Budapest fölött.
+
+## Fejlesztés
+
+```sh
+npm install
+npm run dev     # http://localhost:5227
+npm test
+npm run build
+```
+
+## Kiadás
+
+A fejlesztés a `develop` ágon folyik, onnan semmi nem kerül ki automatikusan.
+Kiadáskor a `develop` a `main` ágra mergelődik, és egy `vX.X.X` tag indítja a kiadást:
+
+```sh
+git switch main
+git pull
+git merge --no-ff develop -m "Kiadás: v1.0.0"
+git tag -a v1.0.0 -m "v1.0.0"
+git push origin main v1.0.0
+git switch develop
+```
+
+A tag hatására a GitHub Actions teszteli és lefordítja a projektet, közzéteszi a GitHub Pages oldalon,
+majd létrehozza a GitHub Release-t. Ha a tag nem a `main` ágon van, a folyamat hibával leáll.
+
+Az első kiadásnál a `main` ág még nem létezik; ekkor az első két parancs helyett `git switch -c main develop` kell,
+a merge pedig kimarad.
